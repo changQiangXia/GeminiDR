@@ -16,7 +16,7 @@ Jason Scheffel 公开说明其在约一天内从 `124k` 降至 `120k` 时，其�
 
 > **[交互图表]**: 共享主干的**指数级熵弹簧**锁死了局部退火，但平均 2.57 的直接出度暴露了剥边突破口
 
-为什么无寄存器上限的 `vsa.cpp` 跑满 128 核两天，在 `150–199` 步区间仍有 `92.5%` 的题目走不出一个 `>= 50% new` 的近优盆地？生死马尔可夫链（Birth-Death Process）给出了定量解释。考虑一个服务于 $k \ge 4$ 个目标的 `Core = k` 共享枢纽 $h$。在单目标或单私有锥重建（如 `triwalk` 或 `lns.cpp` 的单目标最大无扇出锥 MFFC 切除）中，每次仅剥离 1 个目标的专属分支；由于其余 $k - 1 \ge 3$ 个目标仍持有对 $h$ 的依赖，$h$ 在当次移动中不会被位集敲除，而是以 `0` 成本保留在存活集 $V_{\text{surv}}$ 中。设状态 $m \in \lbrace 0, 1, \dots, k\rbrace $ 为当前已脱离 $h$ 的原目标数：每步随机抽中剩余 $k - m$ 个依附目标并偶然找到不经过 $h$ 的等长替代路径的脱离速率为 $q^+(m) = \frac{k - m}{|T|} p_{\text{away}}$；而抽中已脱离的 $m$ 个目标时，因 $h$ 及其周边自洽主干仍免费存在于字典内，该目标重新挂回 $h$ 的回吸速率为 $q^-(m) = \frac{m}{|T|} p_{\text{back}}$。该一维势阱将 $h$ 自然蒸发（$m: 0 \to k$）的平均首达步数（MFPT）满足：
+为什么无寄存器上限的 `vsa.cpp` 跑满 128 核两天，在 `150–199` 步区间仍有 `92.5%` 的题目走不出一个 `>= 50% new` 的近优盆地？生死马尔可夫链（Birth-Death Process）给出了定量解释。考虑一个服务于 $k \ge 4$ 个目标的 `Core = k` 共享枢纽 $h$。在单目标或单私有锥重建（如 `triwalk` 或 `lns.cpp` 的单目标最大无扇出锥 MFFC 切除）中，每次仅剥离 1 个目标的专属分支；由于其余 $k - 1 \ge 3$ 个目标仍持有对 $h$ 的依赖，$h$ 在当次移动中不会被位集敲除，而是以 `0` 成本保留在存活集 $V_{\text{surv}}$ 中。设状态 $m \in \lbrace 0, 1, \dots, k\rbrace$ 为当前已脱离 $h$ 的原目标数：每步随机抽中剩余 $k - m$ 个依附目标并偶然找到不经过 $h$ 的等长替代路径的脱离速率为 $q^+(m) = \frac{k - m}{|T|} p_{\text{away}}$；而抽中已脱离的 $m$ 个目标时，因 $h$ 及其周边自洽主干仍免费存在于字典内，该目标重新挂回 $h$ 的回吸速率为 $q^-(m) = \frac{m}{|T|} p_{\text{back}}$。该一维势阱将 $h$ 自然蒸发（$m: 0 \to k$）的平均首达步数（MFPT）满足：
 
 $$
 \tau_{0 \to k} = \sum_{m=0}^{k-1} \frac{1}{q^+(m)} \sum_{j=0}^{m} \prod_{i=j+1}^{m} \frac{q^-(i)}{q^+(i)}
@@ -68,11 +68,11 @@ $$
 
 | 防失稳机制组件 | 精确数学定义与设定参数 | 消除的失稳模式与统计力学作用 |
 | --- | --- | --- |
-| **1. 核度加权集体变量** **$\Omega(V)$** | 保留 $v \le 36$ 的通用极小常数原子，令 $V_0^{\text{repel}} = \lbrace v \in V_0 \setminus (S \cup T) : v > 36\rbrace $，定义 $\Omega(V) = \sum_{v \in V \cap V_0^{\text{repel}}} \bigl(1.0 + 0.40\,\tilde{d}^+(v)\bigr)$ | **消除“全有或全无”能垒悬崖**：纯集合交集 $ |
-| **2. 硬山脊天花板 + 单侧铰链伞势** | 硬拒绝一切 $ | V \setminus S |
-| **3. 松弛门控单向棘轮** **$\Omega_{\text{cap}}(t)$** | 初始 $\Omega_{\text{cap}}(0) = \Omega(V_0)$；**仅当**新状态满足 $ | V \setminus S |
+| **1. 核度加权集体变量** **$\Omega(V)$** | 保留 $v \le 36$ 的通用极小常数原子，令 $V_0^{\text{repel}} = \lbrace v \in V_0 \setminus (S \cup T) : v > 36\rbrace$，定义 $\Omega(V) = \sum_{v \in V \cap V_0^{\text{repel}}} \bigl(1.0 + 0.40\mkern 3mu \tilde{d}^+(v)\bigr)$ | **消除“全有或全无”能垒悬崖**：纯集合交集（*注：Gemini 原文表格此处因 LaTeX 竖线被截断*） |
+| **2. 硬山脊天花板 + 单侧铰链伞势** | 硬拒绝一切 $\vert V \setminus S\vert$ 超限状态（*注：Gemini 原文表格此处因 LaTeX 竖线被截断*） | （*原文表格截断*） |
+| **3. 松弛门控单向棘轮** **$\Omega_{\text{cap}}(t)$** | 初始 $\Omega_{\text{cap}}(0) = \Omega(V_0)$；**仅当**新状态满足 $\vert V \setminus S\vert$ 条件时更新（*注：Gemini 原文表格此处因 LaTeX 竖线被截断*） | （*原文表格截断*） |
 | **4. 逃逸期单调驱逐禁忌** **$V_{\text{evicted}}$** | 逃逸期内令 $V_{\text{evicted}}(t) = V_0^{\text{repel}} \setminus V_t$，在字典生成与重挂父边中屏蔽已脱落旧核 | **切断回吸速率** **$q^-(m) \to 0$**：将生死链中的回吸概率 $p_{\text{back}}$ 置零，使旧主干蒸发步数从指数级 $O((p_{\text{back}}/p_{\text{away}})^k)$ 降为线性级 $O(k / p_{\text{away}})$。 |
-| **5.** `>= 65% new` **瞬时无偏淬火** | 一旦新中间节点占比 $ | V_{\text{int}} \setminus V_0 |
+| **5.** `>= 65% new` **瞬时无偏淬火** | 一旦新中间节点占比 $\vert V_{\text{int}} \setminus V_0\vert$ 达标即触发（*注：Gemini 原文表格此处因 LaTeX 竖线被截断*） | （*原文表格截断*） |
 
 > **[交互图表]**: 沿着近优等高山脊逐边剥离旧主干并在跨过分水岭后执行**无偏淬火**
 
@@ -126,9 +126,9 @@ $$
 
 为规避神经网络对 60 比特大整数模运算失明的弱点，GNN 仅负责输出**拓扑脆弱度**与**跨目标共聚尺度先验**，将精确整除与近失搜索交还给 C++/CUDA 算子：
 
-第一输出头为**主干枢纽可淘汰先验** **$p_{\text{evict}}(h) \in (0, 1)$**。利用我方历史跨盆降步轨迹对 $(V_{\text{old}} \to V_{\text{new}}, \Delta L \le -2, \text{Jaccard} \le 0.33)$，专门在共享主干节点子集 $\lbrace h \in V_{\text{old}} : \text{tc}(h) \ge 3\rbrace $ 上以 $y_h = \mathbb{I}[h \notin V_{\text{new}}]$ 为标签训练二元交叉熵——即区分“在更优盆地中被彻底淘汰的伪主干”与“跨盆地普遍幸存的黄金底座”。在线搜索时，`PeelMove` 与 `LamarckHubPivot` 按权重 $p_{\text{evict}}(h) / \tilde{d}^+(h)$ 抽样待剥离枢纽，并将伞状集体变量加权为 $\Omega_{\text{GNN}}(V) = \sum_{v \in V \cap V_0^{\text{repel}}} p_{\text{evict}}(v)\bigl(1.0 + 0.40\,\tilde{d}^+(v)\bigr)$，使排斥势精准轰击伪主干而不破坏必要底座。
+第一输出头为**主干枢纽可淘汰先验** **$p_{\text{evict}}(h) \in (0, 1)$**。利用我方历史跨盆降步轨迹对 $(V_{\text{old}} \to V_{\text{new}}, \Delta L \le -2, \text{Jaccard} \le 0.33)$，专门在共享主干节点子集 $\lbrace h \in V_{\text{old}} : \text{tc}(h) \ge 3\rbrace$ 上以 $y_h = \mathbb{I}[h \notin V_{\text{new}}]$ 为标签训练二元交叉熵——即区分“在更优盆地中被彻底淘汰的伪主干”与“跨盆地普遍幸存的黄金底座”。在线搜索时，`PeelMove` 与 `LamarckHubPivot` 按权重 $p_{\text{evict}}(h) / \tilde{d}^+(h)$ 抽样待剥离枢纽，并将伞状集体变量加权为 $\Omega_{\text{GNN}}(V) = \sum_{v \in V \cap V_0^{\text{repel}}} p_{\text{evict}}(v)\bigl(1.0 + 0.40\mkern 3mu \tilde{d}^+(v)\bigr)$，使排斥势精准轰击伪主干而不破坏必要底座。
 
-第二输出头为**双线性目标共聚亲和头** **$S_{ij}$** **与除数比特桶分布** **$q_{\text{scale}}(b \mid i, j)$**。对图中 30 个目标输出归一化嵌入 $\mathbf{z}_{t_i} \in \mathbb{R}^{32}$，由 $S_{ij} = \sigma(4.0\,\mathbf{z}_{t_i}^\top \mathbf{z}_{t_j})$ 预测目标对 $(t_i, t_j)$ 在更短谱系 $V_{\text{new}}$ 中是否共享 `> 65,536`（`> 16b`）的中高层枢纽，同时由 5 分类线性头预测该共享枢纽所属的比特桶 $b \in \lbrace 16..20, 21..26, 27..34, 35..44, 45..58\rbrace $。当执行多目标耦合修复或 `D1` 候选新枢纽选举时，优先抽取高 $S_{ij}$ 目标簇并在高概率比特桶 $b$ 内加密扫描候选除数。
+第二输出头为**双线性目标共聚亲和头** **$S_{ij}$** **与除数比特桶分布** **$q_{\text{scale}}(b \mid i, j)$**。对图中 30 个目标输出归一化嵌入 $\mathbf{z}_{t_i} \in \mathbb{R}^{32}$，由 $S_{ij} = \sigma(4.0\mkern 3mu \mathbf{z}_{t_i}^\top \mathbf{z}_{t_j})$ 预测目标对 $(t_i, t_j)$ 在更短谱系 $V_{\text{new}}$ 中是否共享 `> 65,536`（`> 16b`）的中高层枢纽，同时由 5 分类线性头预测该共享枢纽所属的比特桶 $b \in \lbrace 16..20, 21..26, 27..34, 35..44, 45..58\rbrace$。当执行多目标耦合修复或 `D1` 候选新枢纽选举时，优先抽取高 $S_{ij}$ 目标簇并在高概率比特桶 $b$ 内加密扫描候选除数。
 
 ## 五、 问题四落地：三大幸存机制的核心伪代码、资源核算与 30 分钟硬性斩杀实验
 

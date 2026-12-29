@@ -39,13 +39,19 @@
 放弃对整图 $V_0$ 同时施压，改用“忒修斯之船”逐块剥离策略：每次仅锁定**单个**存活旧枢纽 $h^* \in (V \cap V_0) \setminus (\mathcal{B}_{\text{tabu}} \cup \mathcal{E}_{\text{exempt}})$，并按**自顶向下解卷序**挑选焦点——优先选 $2 \le c_V(h^*) \le 6$ 且比特位宽较高的中高位桥梁；每当一个中层桥梁被成功剥离，底层 `Core >= 8` 枢纽的目标可达计数便自动递减降阶。定义仅作用于当前焦点 $h^*$ 的消费者边加权 Franz-Parisi 排斥势：
  [unknown_url+ 2]
 
-$$E_{\text{focal}}(V; h^*, t) = b_{h^*}(t) \cdot \mathbb{I}[h^* \in V] \cdot \bigl(1 + \beta_{\text{edge}} \cdot c_V(h^*)\bigr)$$式中 $c_V(h^*) = \text{popcount}(\text{tc\textunderscore mask}[h^*])$ 为当前依赖 $h^*$ 的目标数（通过 32 位位掩码在 $O(|V|)$ 内反向传播维护，`240` 节点耗时 `< 0.2 µs`）[cite: 6]，边权重固定为 $\beta_{\text{edge}} = 0.95$；偏置幅值 $b_{h^*}(t)$ 按统计力学中平滑收敛的 **Barducci-Bussi-Parrinello 良温元动力学** 在每次针对 $h^*$ 消费者的提议后自适应抬升 [cite: 14, 15]：$$b_{h^*}(t+1) = b_{h^*}(t) + \omega_0 \exp\!\left(-\frac{b_{h^*}(t)}{k_B \Delta T}\right), \quad \omega_0 = 0.22,\ k_B \Delta T = 1.2\ \left(\text{偏置因子 }\gamma = \frac{T + \Delta T}{T} \approx 3.4\right)$$
+$$
+E_{\text{focal}}(V; h^*, t) = b_{h^*}(t) \cdot \mathbb{I}[h^* \in V] \cdot \bigl(1 + \beta_{\text{edge}} \cdot c_V(h^*)\bigr)
+$$
+式中 $c_V(h^*) = \text{popcount}(\text{tc\textunderscore mask}[h^*])$ 为当前依赖 $h^*$ 的目标数（通过 32 位位掩码在 $O(|V|)$ 内反向传播维护，`240` 节点耗时 `< 0.2 µs`）[cite: 6]，边权重固定为 $\beta_{\text{edge}} = 0.95$；偏置幅值 $b_{h^*}(t)$ 按统计力学中平滑收敛的 **Barducci-Bussi-Parrinello 良温元动力学** 在每次针对 $h^*$ 消费者的提议后自适应抬升 [cite: 14, 15]：
+$$
+b_{h^*}(t+1) = b_{h^*}(t) + \omega_0 \exp\!\left(-\frac{b_{h^*}(t)}{k_B \Delta T}\right), \quad \omega_0 = 0.22,\ k_B \Delta T = 1.2\ \left(\text{偏置因子 }\gamma = \frac{T + \Delta T}{T} \approx 3.4\right)
+$$
 
 该机制兼具破壁效率与防失稳保护：每当任一消费者脱离 $h^*$（$c_V(h^*) \to c_V(h^*) - 1$），系统在 $h^*$ 尚未剪枝前便**立即兑现** **$-\beta_{\text{edge}} b_{h^*}(t)$** **的能量奖励**，抵消 `+1` 步刚性脱离税并阻断弹性回吸，在 $T = 0.5$ 下将 `Core = 4 (3 刚性)`、`Core = 6 (4 刚性)` 与 `Core = 8 (5 刚性)` 的逃逸提议数分别压缩 `592.2` **倍**、`11,868.2` 倍与 `243,752.9` **倍**。同时，硬走廊约束 $|V \setminus S| \le L_0 + \Delta_{\max}$ 彻底锁死体积膨胀上限；一旦 $c_V(h^*) = 0$，$h^*$ 被剪枝并永久写入本轮漂移的禁忌集 $\mathcal{B}_{\text{tabu}}$（在 `D1` 生成时硬过滤，彻底消除 `PDC-Pathfinder` 的跨步复辟）；若连续 `15` 次尝试仍无法在走廊内清空 $h^*$（如 `{1, 2, 4}` 等基础原子），良温指数项自动饱和并将 $h^*$ 移入豁免集 $\mathcal{E}_{\text{exempt}}$，立即切换下一焦点。当全新中间节点占比达到 `70%`（`Jaccard <= 0.18`）时释放禁忌棘轮，转入纯凝聚势淬火期，在等预算对照实验中稳定突破原单目标 VSA 的 `24.0% new` 锁死区。 [unknown_url]
 
 #### （2）耦合 k-目标（2 <= k <= 4）顺序借用组合宏移动（Sequential-Borrowing Portfolio Macro-Move）
 
-公开前沿 `gcg_super` 已实证双目标顺序借用重建（2-Sink `hubKnockoutMove`）能打穿单目标收敛高原。针对 $2 \le c_V(h^*) \le 4$ 的焦点枢纽 $h^*$（受影响目标集 $T_{h^*} = \lbrace t_1, \dots, t_k\rbrace $，掩码 $M_{h^*} = \text{tc\textunderscore mask}[h^*]$），我们构造不退化为 `cons` 膨胀的原子宏移动：首先仅摘除**完全专属于** **$T_{h^*}$** 的最小破坏锥 $E(M_{h^*}) = \lbrace u \in V \setminus S : (\text{tc\textunderscore mask}[u] \ \& \ \sim M_{h^*}) == 0\rbrace $（仅约 `9–19` 步，保留其余 `~220` 个节点作为零成本底座 $K$）并禁用 $h^* \cup \mathcal{B}_{\text{tabu}}$；随后对 $t_1$ 调用一次神谕获取前 `M = 16..64` 条近优方案，保留 `W = 4` 个多样化中间值分支 $K^{(w)} = K \cup P_1^{(w)}$ 传递给 $t_2, \dots, t_k$。与 `cons` 盲目提交单条最短链不同，$P_1^{(w)}$ 新生成的约 4 个中间值对后续兄弟目标**立即成为零边际成本的共享候选**。 [kaggle.com+ 1]
+公开前沿 `gcg_super` 已实证双目标顺序借用重建（2-Sink `hubKnockoutMove`）能打穿单目标收敛高原。针对 $2 \le c_V(h^*) \le 4$ 的焦点枢纽 $h^*$（受影响目标集 $T_{h^*} = \lbrace t_1, \dots, t_k\rbrace$，掩码 $M_{h^*} = \text{tc\textunderscore mask}[h^*]$），我们构造不退化为 `cons` 膨胀的原子宏移动：首先仅摘除**完全专属于** **$T_{h^*}$** 的最小破坏锥 $E(M_{h^*}) = \lbrace u \in V \setminus S : (\text{tc\textunderscore mask}[u] \ \\& \ \sim M_{h^*}) == 0\rbrace$（仅约 `9–19` 步，保留其余 `~220` 个节点作为零成本底座 $K$）并禁用 $h^* \cup \mathcal{B}_{\text{tabu}}$；随后对 $t_1$ 调用一次神谕获取前 `M = 16..64` 条近优方案，保留 `W = 4` 个多样化中间值分支 $K^{(w)} = K \cup P_1^{(w)}$ 传递给 $t_2, \dots, t_k$。与 `cons` 盲目提交单条最短链不同，$P_1^{(w)}$ 新生成的约 4 个中间值对后续兄弟目标**立即成为零边际成本的共享候选**。 [kaggle.com+ 1]
 
 以下对 $|K| = 220$（`scored_0992` 摘除 4 目标专属锥后的真实底座规模，原有 $|D_1| = 74,145, |D_2| = 65,247,600$）执行强制三行算术自检： [unknown_url]
 
@@ -59,7 +65,9 @@ $$E_{\text{focal}}(V; h^*, t) = b_{h^*}(t) \cdot \mathbb{I}[h^* \in V] \cdot \bi
 
 现有 `vsa / gcg` 对所有 $|V'| = |V|$ 的平台移动赋予相同标量能量。由于低共享度弥散图（大量 `outdeg = 1..2` 私有铺路石）在组合相空间中的微观状态数远多于高扇出凝聚主干图，纯平权游走必然被热力学熵锁死在 `6.79–7.04 b/op` 吸引子内。我们将内循环哈密顿量替换为**比特加权凹扇出凝聚势** **$\mathcal{H}(V)$**：
 
-$$\mathcal{H}(V) = |V \setminus S| + \mu_1 \sum_{u \in V \setminus (S \cup T)} \sqrt{\frac{B_{\max}}{8 + \text{bits}(u)}} \cdot \sqrt{d_{\text{out}}(u)} - \mu_2 \sum_{u \in V \setminus S,\, c_V(u) \ge 2} \frac{\text{bits}(u)}{B_{\max}} \ln c_V(u)$$
+$$
+\mathcal{H}(V) = |V \setminus S| + \mu_1 \sum_{u \in V \setminus (S \cup T)} \sqrt{\frac{B_{\max}}{8 + \text{bits}(u)}} \cdot \sqrt{d_{\text{out}}(u)} - \mu_2 \sum_{u \in V \setminus S,\mkern 3mu  c_V(u) \ge 2} \frac{\text{bits}(u)}{B_{\max}} \ln c_V(u)
+$$
 
 取精细耦合系数 $\mu_1 = 0.09, \mu_2 = 0.12$，保证次级势差绝对值 `< 0.6`（永不否决真实的 $\Delta |V| = -1$ 严格降步），同时在占总步数 `99%` 以上的等长平台上施加两股定向驱动力：其一是**严格凹扇出坍缩力**（$\sqrt{4} + \sqrt{0} = 2.000 < \sqrt{2} + \sqrt{2} = 2.828$），当等长重写将引用边从 `dout = 1` 的弱节点挪向 `dout = 3` 的强枢纽时，$\Delta \mathcal{H} < 0$ 被优先采纳，使弱节点变为 `dout = 0` 在下一步剪枝中直接消亡（转化为真降步），且位宽权重 $\sqrt{B_{\max}/(8+\text{bits}(u))}$ 重点清理中低位碎片；其二是**高位多目标共享引力**（$-\frac{\text{bits}(u)}{B_{\max}}\ln c_V(u)$），直接奖励高比特、高覆盖度主干节点。借助 64 项预计算查表，整图 $\mathcal{H}(V)$ 评估耗时 `< 0.3 µs`。 [unknown_url]
 
@@ -83,11 +91,11 @@ $$\mathcal{H}(V) = |V \setminus S| + \mu_1 \sum_{u \in V \setminus (S \cup T)} \
 基于这一原理，`DVWS-PA`**（全目标同步需求投票波前合成 + GPU L2 驻留群体退火）** 仅由以下 4 个紧凑步骤组成：
 
 1. 1.
-   **排斥旧核的随机对数标尺冷启动**：将种子屏蔽集设为 $B_{\text{seed}} = \lbrace u \in V_{0,\text{int}} : u > 12\rbrace $（仅允许 `{1..12}` 极小整数与旧解重合），从起点 $S$ 按随机公比 $\rho \sim \mathcal{U}[1.32, 1.55]$ 生长 `36–46` 个避开 $B_{\text{seed}}$ 的多尺度标尺节点 $K_0$，从源头确保新骨架与 $V_0$ 的初始 `Jaccard < 0.05`。 [unknown_url]
+   **排斥旧核的随机对数标尺冷启动**：将种子屏蔽集设为 $B_{\text{seed}} = \lbrace u \in V_{0,\text{int}} : u > 12\rbrace$（仅允许 `{1..12}` 极小整数与旧解重合），从起点 $S$ 按随机公比 $\rho \sim \mathcal{U}[1.32, 1.55]$ 生长 `36–46` 个避开 $B_{\text{seed}}$ 的多尺度标尺节点 $K_0$，从源头确保新骨架与 $V_0$ 的初始 `Jaccard < 0.05`。 [unknown_url]
 2. 2.
    **全目标同步多方案查询与** **$D_1(K)$** **需求投票**：在每一波生长中，不逐个提交目标，而是让全部未完成目标 $t \in T_{\text{rem}}$ 对当前核 $K$ **同步查询**一次毫秒级商余+近乘积神谕，各自返回前 `M = 32` 条近优闭合方案（步数 $\le c_{\min}(t) + 1$），统计每个候选一步节点 $u \in D_1(K) \setminus K$ 被**多少个不同目标**的近优方案共同选中（记为目标得票数 $\text{votes}(u)$）。 [unknown_url]
 3. 3.
-   **高票中继先行成核与分波提交**：每波优先把得票最高的前 `2–3` 个共享跳板（$\text{votes}(u) \ge 2$）用 1 步前向指令直接并入共享核 $K \leftarrow K \cup \lbrace u\rbrace $，随后重算各目标扣除已物化跳板后的真实净增步数，仅批量提交净增步数最低的 `5–6` 个目标；经 `5–6` 波迭代即可闭合全部 30 个目标，在零退火状态下便消除 `cons` 的串行短视税。 [unknown_url]
+   **高票中继先行成核与分波提交**：每波优先把得票最高的前 `2–3` 个共享跳板（$\text{votes}(u) \ge 2$）用 1 步前向指令直接并入共享核 $K \leftarrow K \cup \lbrace u\rbrace$，随后重算各目标扣除已物化跳板后的真实净增步数，仅批量提交净增步数最低的 `5–6` 个目标；经 `5–6` 波迭代即可闭合全部 30 个目标，在零退火状态下便消除 `cons` 的串行短视税。 [unknown_url]
 4. 4.
    **单卡 RTX 3070 L2 缓存驻留的 64 副本多样性保护群体退火（**`GPU-PA`**）**：针对单条新生谱系直接退火有 `~5/6` 概率停留在局部次优解的统计特性，采用自旋玻璃优化中的**群体退火蒙特卡洛（PAMC）**，在单张 GPU 上并行演化 `R = 64` 个由步骤 1–3 生成的独立谱系副本。每经过一个逆温度台阶 $\beta_m \to \beta_{m+1}$ 的凹扇出势 $\mathcal{H}(V)$ 退火更新，按玻尔兹曼权重 $\tau_j \propto \exp\bigl(-(\beta_{m+1}-\beta_m)\mathcal{H}(V^{(j)})\bigr)$ 执行**带同谱系簇克隆上限（同一** `Jaccard > 0.50` **盆地最多占据** `4` **个副本槽位）的系统重采样（Systematic Resampling）**，持续淘汰发育不良分支并保留 `>= 16` 个独立深盆地直至坍缩到底。 [kaggle.com+ 4]
 
@@ -117,7 +125,9 @@ $$\mathcal{H}(V) = |V \setminus S| + \mu_1 \sum_{u \in V \setminus (S \cup T)} \
 
 **第二，双线性目标对共重建亲和矩阵** **$A_{ij}$****（Bilinear Target-Pair Co-Rebuild Head）**。30 个目标共有 `435` 个二元组与 `4,060` 个三元组，盲目随机配对做组合宏移动时绝大多数目标组缺乏代数可共享前缀。直接抽取 GNN 顶层 `30` 个目标节点的嵌入 $\mathbf{z}_{t_i} \in \mathbb{R}^{64}$，拼接 4 维静态目标对算术特征 $\mathbf{f}_{ij} = \bigl[\log_2 |t_i - t_j|/B_{\max},\ \min_{1 \le s \le 16}\log_2 |t_i - s t_j|/B_{\max},\ \text{Jaccard}(\text{anc}(t_i), \text{anc}(t_j)),\ \log_2 \gcd(t_i, t_j)\bigr]$，通过双线性层预测联合重建催生新共享节点的收益概率：
 
-$$A_{ij} = \sigma\!\left(\mathbf{z}_{t_i}^\top W_{\text{pair}} \mathbf{z}_{t_j} + \mathbf{w}_f^\top \mathbf{f}_{ij}\right), \quad W_{\text{pair}} \in \mathbb{R}^{64 \times 64}$$
+$$
+A_{ij} = \sigma\!\left(\mathbf{z}_{t_i}^\top W_{\text{pair}} \mathbf{z}_{t_j} + \mathbf{w}_f^\top \mathbf{f}_{ij}\right), \quad W_{\text{pair}} \in \mathbb{R}^{64 \times 64}
+$$
 
 监督标签取自历史降步轨迹与离线采样中“联合重建 $(t_i, t_j)$ 是否在 $\Delta L \le 0$ 下生成全新 `Core >= 2` 节点”。C++ 内循环按 `Pair_Aff` 概率分布采样 `k = 2..4` 耦合目标组执行顺序借用组合重建，将神谕算力集中投向高共合成潜力的目标簇。
 
